@@ -50,7 +50,7 @@ function Notes() {
     setForm({ ...form, [name]: value })
   }
 
-  const handleSubmit = (event) => {
+  async function handleSubmit(event) {
     event.preventDefault()
 
     const title = form.title.trim()
@@ -58,9 +58,23 @@ function Notes() {
 
     if (!title || !body) return
 
-    setNotes([...notes, { id: Date.now(), title, body }])
-    setForm({ title: '', body: '' })
-    titleRef.current.focus()
+    try {
+      setError('')
+      const res = await fetch(API_URL + '/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, body }),
+      })
+      if (!res.ok) {
+        throw new Error('The server answered ' + res.status)
+      }
+      const newNote = await res.json()
+      setNotes([...notes, newNote])
+      setForm({ title: '', body: '' })
+      titleRef.current.focus()
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   const handleDelete = useCallback((id) => {
